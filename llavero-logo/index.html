@@ -285,10 +285,14 @@ document.getElementById('guardar').onclick = async () => {
   const b = document.getElementById('guardar'), err = document.getElementById('err');
   b.disabled = true; b.textContent = 'Guardando…'; err.textContent = '';
   try {
-    const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({
+    // xtk: el llavero va a la app v2; si no responde (red, 404/5xx), reintenta con la API vieja de Apps Script
+    const cuerpo = JSON.stringify({
       accion: 'llavero', nombre: document.getElementById('nombre').value, web: document.getElementById('web').value, logo: logoPng,
       vista: renderer.domElement.toDataURL('image/png').split(',')[1], forma: FORMAS.find(f => f[0] === st.forma)[1],
-      colorBase: COLORES[st.base][0], colorLogo: COLORES[st.logo][0] }) }).then(r => r.json());
+      colorBase: COLORES[st.base][0], colorLogo: COLORES[st.logo][0] });
+    const r = await fetch('https://app.xtickers.com.ar/nueva/web-pedido.php', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: cuerpo })
+      .then(x => { if (x.status >= 500 || x.status === 404) throw 0; return x.json(); })
+      .catch(() => fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: cuerpo }).then(x => x.json()));
     if (!r.ok) throw new Error(r.error || 'No se pudo guardar');
     document.getElementById('cod').textContent = r.codigo;
     document.getElementById('codigo').style.display = 'block';
